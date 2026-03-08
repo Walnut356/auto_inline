@@ -1,17 +1,37 @@
 from pprint import pp, pprint
 from importlib.util import spec_from_file_location
-# from pprint import pprint
-# from typing import Callable
 
-# from ast import NodeTransformer
-from .searcher import InlineMethodLocator
 from .transformer import FunctionInliner
 import sys
 import importlib
 import importlib.abc
 import importlib.machinery
+
 # import importlib.util
 import ast
+
+
+def getFunctionName(func):
+    try:
+        if hasattr(func, "id"):
+            return func.id
+        else:
+            if isinstance(func, ast.Attribute):
+                return func.attr
+            # Might be a class item
+            return func.name
+    except:
+        return ""
+
+
+class InlineMethodLocator(ast.NodeVisitor):
+    def __init__(self):
+        self.functions = {}
+
+    def visit_FunctionDef(self, node):
+        if any(filter(lambda d: d.id == "inline", node.decorator_list)):
+            func_name = getFunctionName(node)
+            self.functions[func_name] = node
 
 
 class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
@@ -25,7 +45,7 @@ class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
 
         function_disoverer = InlineMethodLocator()
         function_disoverer.visit(tree)
-        pp(f"found funcs: {[k for k,v in function_disoverer.functions.items()]}")
+        pp(f"found funcs: {[k for k, v in function_disoverer.functions.items()]}")
         tree = FunctionInliner(function_disoverer.functions).visit(tree)
         tree = ast.fix_missing_locations(tree)
 
@@ -34,6 +54,7 @@ class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
         print("\n-----UNPARSE-----\n")
         print(ast.unparse(tree))
         return ast.unparse(tree)
+
 
 class InlineImporter(importlib.abc.MetaPathFinder):
     @classmethod

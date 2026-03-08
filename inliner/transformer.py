@@ -2,17 +2,7 @@ from itertools import chain
 from copy import deepcopy, copy
 from collections import deque
 from dataclasses import dataclass, field
-from .SimpleFunctionHandler import SimpleFunctionHandler
-from .FunctionHandler import FunctionHandler
 import ast
-
-
-def getFunctionHandler(func):
-    # We take an ast.FunctionDef and return a FunctionHandler that is able to inline the function
-    if len(func.body) == 1:
-        return SimpleFunctionHandler()
-    # print("long func")
-    return FunctionHandler()
 
 
 @dataclass

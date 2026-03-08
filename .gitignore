@@ -1,4 +1,4 @@
 /temp.py
 /z1.txt
 /z2.txt
-/__pycache__
+*/__pycache__
