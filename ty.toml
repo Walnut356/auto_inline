@@ -1,0 +1,3 @@
+[rules]
+unresolved-attribute = "warn"
+invalid-argument-type = "warn"
