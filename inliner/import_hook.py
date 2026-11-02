@@ -1,5 +1,6 @@
 from pprint import pp, pprint
 from importlib.util import spec_from_file_location
+from time import perf_counter_ns
 
 from .transformer import FunctionInliner
 import sys
@@ -26,12 +27,16 @@ def getFunctionName(func):
 
 class InlineMethodLocator(ast.NodeVisitor):
     def __init__(self):
-        self.functions = {}
+        self.functions: dict[str, ast.FunctionDef] = {}
+        self.ignore: set[str] = set()
 
     def visit_FunctionDef(self, node):
         if any(filter(lambda d: d.id == "inline", node.decorator_list)):
             func_name = getFunctionName(node)
             self.functions[func_name] = node
+        if any(filter(lambda d: d.id == "no_inline", node.decorator_list)):
+            func_name = getFunctionName(node)
+            self.ignore.add(func_name)
 
 
 class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
@@ -45,14 +50,18 @@ class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
 
         function_disoverer = InlineMethodLocator()
         function_disoverer.visit(tree)
-        pp(f"found funcs: {[k for k, v in function_disoverer.functions.items()]}")
-        tree = FunctionInliner(function_disoverer.functions).visit(tree)
+        # pp(f"found funcs: {[k for k, v in function_disoverer.functions.items()]}")
+        start = perf_counter_ns()
+        tree = FunctionInliner(function_disoverer.functions, function_disoverer.ignore).visit(tree)
+        end = perf_counter_ns()
+        print(f"processed in {(end - start) / 1e9}s")
         tree = ast.fix_missing_locations(tree)
 
-        print("\n-----AST-----\n")
-        print(ast.dump(tree, indent="  "))
+        # print("\n-----AST-----\n")
+        # print(ast.dump(tree, indent="  "))
         print("\n-----UNPARSE-----\n")
         print(ast.unparse(tree))
+        print("\n-----------------\n")
         return ast.unparse(tree)
 
 
@@ -74,6 +83,6 @@ class InlineImporter(importlib.abc.MetaPathFinder):
         )
 
 
-print(sys.meta_path)
+# print(sys.meta_path)
 sys.meta_path.insert(2, InlineImporter())
-pprint(sys.meta_path)
+# pprint(sys.meta_path)

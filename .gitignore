@@ -1,4 +1,8 @@
 /temp.py
 /z1.txt
 /z2.txt
-*/__pycache__
+__pycache__/
+py_inliner/
+Cargo.toml
+Cargo.lock
+target/
