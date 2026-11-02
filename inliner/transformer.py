@@ -28,7 +28,7 @@ class CallFinder(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call):
         if isinstance(node.func, ast.Name) and node.func.id in self.all_inline_funcs:
-            print(f"found inlinable call: {node.func.id}\n---\n")
+            # print(f"found inlinable call: {node.func.id}\n---\n")
             self.found_in_expr = True
             self.found_calls.appendleft(node.func.id)
 
@@ -212,7 +212,7 @@ class FunctionInliner(ast.NodeTransformer):
     def insert_fn(self, to_inline: ast.Call, body: list[ast.stmt], i: int) -> tuple[int, ast.expr]:
         analysis = self.func_analysis[to_inline.func.id]
 
-        print(analysis)
+        # print(analysis)
 
         func = deepcopy(self.inline_funcs[to_inline.func.id])
         # func = VarRenamer(analysis.fn_args).visit(func)
@@ -286,7 +286,7 @@ class FunctionInliner(ast.NodeTransformer):
         for idx, arg in enumerate(arg for arg in args.args if not arg.arg == "self"):
             key = arg.arg
             remap = key in param_assigns
-            print(f"{key=}, {remap=}")
+            # print(f"{key=}, {remap=}")
 
             arg_mapping[key] = None
             if idx >= default_offset:
@@ -300,7 +300,7 @@ class FunctionInliner(ast.NodeTransformer):
 
             if len(call_object.args) > idx:
                 val: ast.expr = call_object.args[idx]
-                print(f"{val=}")
+                # print(f"{val=}")
                 if remap and isinstance(val, ast.Name):
                     old_name = val.id
                     val.id = f"__inline_param_{key}"
@@ -317,7 +317,7 @@ class FunctionInliner(ast.NodeTransformer):
             new_mapping.update(arg_mapping)
             arg_mapping = new_mapping
 
-        print(f"{arg_mapping=}")
+        # print(f"{arg_mapping=}")
 
         return arg_mapping
 

@@ -1,31 +1,57 @@
-from inliner import import_hook
+from typing import Any, Callable
 import dis
-import ast
+import os
+import unittest
+
 import test_input
+from inliner import import_hook  # noqa: F401
 
-# print(test_input.TESTS)
-failures = []
-for test in test_input.TESTS:
-    name = test.__name__
-    try:
-        for a, b in zip(
-            dis.get_instructions(test),
-            dis.get_instructions(getattr(test_input, f"expected{test.__name__.removeprefix('test')}")),
-        ):
-            assert a.opcode == b.opcode, f"Opcodes not equal:\n{a}\n{b}"
-            assert a.arg == b.arg
 
-        no_inline = getattr(test_input, f"nil{test.__name__.removeprefix('test')}")
-        assert test() == no_inline()
+class TestInliner(unittest.TestCase):
+    def inner(self, test: Callable[[], Any], nil: Callable[[], Any], expected: Callable[[], Any]):
+        test_instrs = [(a.opcode, a.arg) for a in dis.get_instructions(test)]
+        nil_instrs = [(a.opcode, a.arg) for a in dis.get_instructions(nil)]
+        expected_instrs = [(a.opcode, a.arg) for a in dis.get_instructions(expected)]
 
-        print(f"{test.__name__}")
-    except:
-        failures.append(test.__name__)
-        print(f"{test.__name__}: Failed")
-        dis.dis(test)
-        print("-----------\n")
+        self.assertNotEqual(
+            test_instrs, nil_instrs, "test function has identical bytecode to @no_inline function"
+        )
 
-print(f"\n\n{len(test_input.TESTS) - len(failures)} of {len(test_input.TESTS)} tests suceeded {f"Failures: {failures}" if len(failures) != 0 else ""}")
+        for a, b in zip(test_instrs, expected_instrs):
+            self.assertEqual(a, b)
 
-for f in failures:
-    print(f"  {f}")
+        self.assertEqual(test(), nil())
+        self.assertEqual(test(), expected())
+
+    def test_assigns(self):
+        from tests.assigns import expected, nil, test
+
+        self.inner(test, nil, expected)
+
+    def test_binop(self):
+        from tests.binop import expected, nil, test
+
+        self.inner(test, nil, expected)
+
+    def test_compound(self):
+        from tests.compound import expected, nil, test
+
+        self.inner(test, nil, expected)
+
+    def test_scopes(self):
+        from tests.scopes import expected, nil, test
+
+        self.inner(test, nil, expected)
+
+    def test_while_loop(self):
+        from tests.while_loop import expected, nil, test
+
+        self.inner(test, nil, expected)
+
+    def test_logicalop(self):
+        from tests.logicalop import expected, nil, test
+        self.inner(test, nil, expected)
+
+
+if __name__ == "__main__":
+    unittest.main()
