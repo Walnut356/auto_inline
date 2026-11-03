@@ -1,10 +1,10 @@
-from enum import Flag, auto
-from typing import Type, Callable
-from itertools import chain
-from copy import deepcopy, copy
-from collections import deque
-from dataclasses import dataclass, field
 import ast
+from collections import deque
+from collections.abc import Callable
+from copy import copy, deepcopy
+from dataclasses import dataclass, field
+from enum import Flag, auto
+from itertools import chain
 
 
 class FuncFlags(Flag):
@@ -81,12 +81,12 @@ class AssignFinder(ast.NodeVisitor):
 
     def visit_Assign(self, node: ast.Assign):
         for target in node.targets:
-            if target is ast.Name and target.id in self.args:
+            if isinstance(target, ast.Name) and target.id in self.args:
                 self.assigned_to.add(target.id)
 
     def visit_AnnAssign(self, node: ast.AnnAssign):
         target = node.target
-        if target is ast.Name and target.id in self.args:
+        if isinstance(target, ast.Name) and target.id in self.args:
             self.assigned_to.add(target.id)
 
 
@@ -131,19 +131,19 @@ class FuncAnalysis(ast.NodeVisitor):
     def visit_If(self, node: ast.If):
         if not self.branch_returns:
             for c in ast.walk(node):
-                if c is ast.Return:
+                if isinstance(c, ast.Return):
                     self.tags |= FuncFlags.BRANCH_RETURNS
 
     def visit_For(self, node: ast.For):
         if not self.branch_returns:
             for c in ast.walk(node):
-                if c is ast.Return:
+                if isinstance(c, ast.Return):
                     self.tags |= FuncFlags.BRANCH_RETURNS
 
     def visit_While(self, node: ast.While):
         if not self.branch_returns:
             for c in ast.walk(node):
-                if c is ast.Return:
+                if isinstance(c, ast.Return):
                     self.tags |= FuncFlags.BRANCH_RETURNS
 
     def visit_Name(self, node: ast.Name):
@@ -1253,7 +1253,7 @@ class FunctionInliner(ast.NodeTransformer):
 # }
 
 _HANDLE_BODY_DISPATCH: dict[
-    Type,
+    type,
     Callable[
         [
             FunctionInliner,
@@ -1293,10 +1293,10 @@ _HANDLE_BODY_DISPATCH: dict[
     ast.Pass: FunctionInliner._pass,
     ast.Break: FunctionInliner._break,
     ast.Continue: FunctionInliner._continue,
-}  # ty:ignore[invalid-assignment]
+} 
 
 _HANDLE_EXPR_DISPATCH: dict[
-    Type,
+    type,
     Callable[
         [
             FunctionInliner,
@@ -1340,4 +1340,4 @@ _HANDLE_EXPR_DISPATCH: dict[
     ast.List: FunctionInliner._list,
     ast.Tuple: FunctionInliner._tuple,
     ast.Slice: FunctionInliner._slice,
-}  # ty:ignore[invalid-assignment]
+}

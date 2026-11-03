@@ -1,15 +1,14 @@
-from pprint import pp, pprint
-from importlib.util import spec_from_file_location
-from time import perf_counter_ns
-
-from .transformer import FunctionInliner
-import sys
+# import importlib.util
+import ast
 import importlib
 import importlib.abc
 import importlib.machinery
+import sys
+from importlib.util import spec_from_file_location
+from pprint import pp, pprint
+from time import perf_counter_ns
 
-# import importlib.util
-import ast
+from .transformer import FunctionInliner
 
 
 def getFunctionName(func):
@@ -40,7 +39,7 @@ class InlineMethodLocator(ast.NodeVisitor):
 
 
 class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
-    def get_data(self, path):
+    def get_data(self, path: str) -> bytes:
         with open(path, "rb") as file:
             data = file.read()
 
@@ -59,10 +58,10 @@ class InlineLoader(importlib.abc.FileLoader, importlib.abc.SourceLoader):
 
         # print("\n-----AST-----\n")
         # print(ast.dump(tree, indent="  "))
-        print("\n-----UNPARSE-----\n")
-        print(ast.unparse(tree))
-        print("\n-----------------\n")
-        return ast.unparse(tree)
+        # print("\n-----UNPARSE-----\n")
+        # print(ast.unparse(tree))
+        # print("\n-----------------\n")
+        return ast.unparse(tree).encode()
 
 
 class InlineImporter(importlib.abc.MetaPathFinder):

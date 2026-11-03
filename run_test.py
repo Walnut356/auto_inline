@@ -2,8 +2,6 @@ from typing import Any, Callable
 import dis
 import os
 import unittest
-
-import test_input
 from inliner import import_hook  # noqa: F401
 
 
